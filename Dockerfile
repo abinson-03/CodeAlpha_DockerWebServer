@@ -25,7 +25,7 @@ EXPOSE 80
 # Step 6: Health check - Docker will periodically check if the server is healthy
 # It sends a request to localhost every 30 seconds
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost/ || exit 1
+    CMD curl -f http://localhost/ || exit 1
 
 # Step 7: Start Nginx in the foreground (required for Docker)
 # "-g daemon off;" prevents Nginx from running in background
