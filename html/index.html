@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CodeAlpha DevOps Internship - Web Server running inside a Docker Container">
+    <title>CodeAlpha Docker Web Server</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            color: #e0e0e0;
+            overflow-x: hidden;
+        }
+
+        /* Animated background particles */
+        .bg-particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(100, 149, 237, 0.3);
+            border-radius: 50%;
+            animation: float linear infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-10vh) rotate(720deg); opacity: 0; }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .docker-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            display: inline-block;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: #a0a0c0;
+            font-weight: 300;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 16px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: white;
+            margin-top: 12px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        /* Cards */
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 24px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            animation: fadeInUp 0.6s ease-out both;
+        }
+
+        .card:nth-child(1) { animation-delay: 0.1s; }
+        .card:nth-child(2) { animation-delay: 0.2s; }
+        .card:nth-child(3) { animation-delay: 0.3s; }
+        .card:nth-child(4) { animation-delay: 0.4s; }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(102, 126, 234, 0.15);
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+
+        .card h2 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #c0c0ff;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card h2 .icon {
+            font-size: 1.5rem;
+        }
+
+        /* Status indicator */
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 20px;
+            background: rgba(46, 204, 113, 0.1);
+            border: 1px solid rgba(46, 204, 113, 0.3);
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            background: #2ecc71;
+            border-radius: 50%;
+            animation: blink 1.5s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.4); }
+            50% { opacity: 0.7; box-shadow: 0 0 0 8px rgba(46, 204, 113, 0); }
+        }
+
+        .status-text {
+            font-weight: 600;
+            color: #2ecc71;
+        }
+
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        th {
+            font-weight: 600;
+            color: #667eea;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        td {
+            color: #c0c0d0;
+            font-size: 0.95rem;
+        }
+
+        tr:hover td {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        /* Command blocks */
+        .command {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 14px 18px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            color: #2ecc71;
+            margin: 8px 0;
+            position: relative;
+            overflow-x: auto;
+        }
+
+        .command::before {
+            content: '$ ';
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        /* Tool grid */
+        .tool-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .tool-item {
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .tool-item:hover {
+            background: rgba(102, 126, 234, 0.1);
+            border-color: rgba(102, 126, 234, 0.3);
+            transform: scale(1.03);
+        }
+
+        .tool-item .tool-icon {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        .tool-item .tool-name {
+            font-weight: 600;
+            color: #c0c0ff;
+            font-size: 0.95rem;
+        }
+
+        .tool-item .tool-desc {
+            font-size: 0.8rem;
+            color: #8888aa;
+            margin-top: 4px;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 30px;
+            color: #6060a0;
+            font-size: 0.85rem;
+            animation: fadeInUp 0.6s ease-out 0.5s both;
+        }
+
+        .footer a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* Live clock */
+        #live-clock {
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .header h1 { font-size: 1.8rem; }
+            .card { padding: 20px; }
+            .tool-grid { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated background particles -->
+    <div class="bg-particles" id="particles"></div>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="docker-icon">🐳</div>
+            <h1>Docker Web Server</h1>
+            <p>CodeAlpha DevOps Internship — Task 4</p>
+            <div class="badge">Running in Docker Container</div>
+        </div>
+
+        <!-- Server Status -->
+        <div class="card">
+            <div class="status-bar">
+                <div class="status-dot"></div>
+                <span class="status-text">Server is Running</span>
+                <span style="margin-left: auto;" id="live-clock"></span>
+            </div>
+            <h2><span class="icon">📊</span> Server Information</h2>
+            <table>
+                <tr>
+                    <th>Property</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td>Web Server</td>
+                    <td>Nginx (Alpine Linux)</td>
+                </tr>
+                <tr>
+                    <td>Container Engine</td>
+                    <td>Docker</td>
+                </tr>
+                <tr>
+                    <td>Port</td>
+                    <td>80 (Container) → 8080 (Host)</td>
+                </tr>
+                <tr>
+                    <td>Health Check</td>
+                    <td style="color: #2ecc71;">● Healthy</td>
+                </tr>
+                <tr>
+                    <td>Intern</td>
+                    <td>Abinson Babu</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Docker Commands Learned -->
+        <div class="card">
+            <h2><span class="icon">⚡</span> Docker Commands Used</h2>
+            <div class="command">docker build -t codealpha-webserver .</div>
+            <div class="command">docker run -d -p 8080:80 --name my-webserver codealpha-webserver</div>
+            <div class="command">docker ps</div>
+            <div class="command">docker logs my-webserver</div>
+            <div class="command">docker stop my-webserver</div>
+            <div class="command">docker start my-webserver</div>
+            <div class="command">docker restart my-webserver</div>
+            <div class="command">docker inspect my-webserver</div>
+        </div>
+
+        <!-- DevOps Tools -->
+        <div class="card">
+            <h2><span class="icon">🛠️</span> DevOps Tools & Technologies</h2>
+            <div class="tool-grid">
+                <div class="tool-item">
+                    <div class="tool-icon">🐳</div>
+                    <div class="tool-name">Docker</div>
+                    <div class="tool-desc">Containerization</div>
+                </div>
+                <div class="tool-item">
+                    <div class="tool-icon">🌐</div>
+                    <div class="tool-name">Nginx</div>
+                    <div class="tool-desc">Web Server</div>
+                </div>
+                <div class="tool-item">
+                    <div class="tool-icon">📦</div>
+                    <div class="tool-name">Docker Compose</div>
+                    <div class="tool-desc">Multi-Container</div>
+                </div>
+                <div class="tool-item">
+                    <div class="tool-icon">🔄</div>
+                    <div class="tool-name">GitHub Actions</div>
+                    <div class="tool-desc">CI/CD Pipeline</div>
+                </div>
+                <div class="tool-item">
+                    <div class="tool-icon">📝</div>
+                    <div class="tool-name">Dockerfile</div>
+                    <div class="tool-desc">Image Blueprint</div>
+                </div>
+                <div class="tool-item">
+                    <div class="tool-icon">🔍</div>
+                    <div class="tool-name">Health Checks</div>
+                    <div class="tool-desc">Monitoring</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- What I Learned -->
+        <div class="card">
+            <h2><span class="icon">📚</span> Key Concepts Learned</h2>
+            <table>
+                <tr>
+                    <th>Concept</th>
+                    <th>Description</th>
+                </tr>
+                <tr>
+                    <td>Docker Image</td>
+                    <td>A blueprint/template used to create containers</td>
+                </tr>
+                <tr>
+                    <td>Docker Container</td>
+                    <td>A running instance of an image (like a lightweight VM)</td>
+                </tr>
+                <tr>
+                    <td>Dockerfile</td>
+                    <td>A script with instructions to build a Docker image</td>
+                </tr>
+                <tr>
+                    <td>Port Mapping</td>
+                    <td>Connecting container ports to host machine ports</td>
+                </tr>
+                <tr>
+                    <td>Container Lifecycle</td>
+                    <td>Create → Start → Stop → Restart → Remove</td>
+                </tr>
+                <tr>
+                    <td>Health Checks</td>
+                    <td>Automated monitoring to ensure containers are healthy</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>Built with ❤️ by <strong>Abinson Babu</strong> | CodeAlpha DevOps Internship</p>
+            <p style="margin-top: 8px;">Served by <strong>Nginx</strong> inside a <strong>Docker Container</strong></p>
+        </div>
+    </div>
+
+    <script>
+        // Create floating particles
+        const particlesContainer = document.getElementById('particles');
+        for (let i = 0; i < 30; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.animationDuration = (Math.random() * 15 + 10) + 's';
+            particle.style.animationDelay = (Math.random() * 10) + 's';
+            particle.style.width = (Math.random() * 4 + 2) + 'px';
+            particle.style.height = particle.style.width;
+            particlesContainer.appendChild(particle);
+        }
+
+        // Live clock
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('live-clock').textContent = now.toLocaleTimeString();
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+    </script>
+</body>
+</html>

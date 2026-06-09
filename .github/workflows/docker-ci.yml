@@ -1,0 +1,52 @@
+# CI/CD Pipeline for CodeAlpha Docker Web Server
+# This pipeline builds the Docker image and tests it on every push
+
+name: Docker CI/CD
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-test:
+    name: Build & Test Docker Image
+    runs-on: ubuntu-latest
+
+    steps:
+    # Step 1: Checkout the code
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    # Step 2: Build the Docker image
+    - name: Build Docker Image
+      run: docker build -t codealpha-webserver .
+
+    # Step 3: Run the container
+    - name: Run Container
+      run: docker run -d -p 8080:80 --name test-webserver codealpha-webserver
+
+    # Step 4: Wait for the container to be ready
+    - name: Wait for Container
+      run: sleep 5
+
+    # Step 5: Test if the web server is responding
+    - name: Test Web Server
+      run: |
+        curl -f http://localhost:8080 || exit 1
+        echo "Web server is responding successfully!"
+
+    # Step 6: Check container health
+    - name: Check Container Status
+      run: docker ps -a
+
+    # Step 7: View container logs
+    - name: View Container Logs
+      run: docker logs test-webserver
+
+    # Step 8: Cleanup
+    - name: Cleanup
+      run: |
+        docker stop test-webserver
+        docker rm test-webserver
